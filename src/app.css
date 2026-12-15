@@ -1,0 +1,222 @@
+@import '@fontsource/pixelify-sans/400.css';
+@import '@fontsource/pixelify-sans/600.css';
+@import '@fontsource/pixelify-sans/700.css';
+@import '@fontsource/silkscreen/400.css';
+@import '@fontsource/silkscreen/700.css';
+
+:root {
+  --bg-void: #120e1c;
+  --bg-shell: #fff7e6;
+  --bg-card: #ffffff;
+  --bg-soft: #f2e8cf;
+  --bg-screen-bezel: #322449;
+  --ink: #231934;
+  --ink-muted: #5b4d73;
+  --border: #231934;
+
+  --accent-pink: #ff6b8a;
+  --accent-gold: #fbbf24;
+  --accent-sky: #38bdf8;
+  --accent-mint: #4ade80;
+  --accent-purple: #a855f7;
+  --accent-red: #ef4444;
+
+  --font-ui: 'Pixelify Sans', system-ui, sans-serif;
+  --font-num: 'Silkscreen', monospace;
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle at top, #271b40 0%, var(--bg-void) 75%);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+button,
+input,
+textarea {
+  font-family: inherit;
+  color: inherit;
+}
+
+svg {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* Mobile-only frame: full screen on mobile, centered phone shell on larger screens */
+.phone-viewport {
+  width: 100%;
+  height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.phone-shell {
+  width: 100%;
+  height: 100dvh;
+  background: var(--bg-shell);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+  padding-top: var(--safe-top);
+  padding-bottom: var(--safe-bottom);
+}
+
+@media (min-width: 481px) {
+  .phone-shell {
+    max-width: 412px;
+    height: min(840px, 94dvh);
+    border-radius: 28px;
+    border: 4px solid var(--border);
+    box-shadow:
+      0 0 0 4px #453264,
+      0 24px 60px rgba(0, 0, 0, 0.65);
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+}
+
+/* Pixel-art UI primitives */
+.pixel-box {
+  background: var(--bg-card);
+  border: 3px solid var(--border);
+  box-shadow: 3px 3px 0 var(--border);
+}
+
+.pixel-box-soft {
+  background: var(--bg-soft);
+  border: 3px solid var(--border);
+  box-shadow: 3px 3px 0 var(--border);
+}
+
+.pixel-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--bg-card);
+  border: 3px solid var(--border);
+  box-shadow: 0 3px 0 var(--border);
+  padding: 8px 12px;
+  font-weight: 700;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: transform 60ms steps(2), box-shadow 60ms steps(2), background-color 120ms;
+}
+
+.pixel-btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 var(--border);
+}
+
+.pixel-btn:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+.pixel-btn-primary {
+  background: var(--accent-gold);
+  color: var(--ink);
+}
+
+.pixel-btn-pink {
+  background: #ffd6e0;
+  color: var(--ink);
+}
+
+.pixel-btn-mint {
+  background: #bbf7d0;
+  color: var(--ink);
+}
+
+.pixel-btn-sky {
+  background: #bae6fd;
+  color: var(--ink);
+}
+
+.pixel-btn-purple {
+  background: #e9d5ff;
+  color: var(--ink);
+}
+
+.pixel-btn-danger {
+  background: #fecaca;
+  color: #7f1d1d;
+}
+
+.num-font {
+  font-family: var(--font-num);
+  letter-spacing: -0.02em;
+}
+
+/* Scrollbar styling inside tabs */
+.scroll-area {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #b7a6d4 transparent;
+}
+
+.scroll-area::-webkit-scrollbar {
+  width: 6px;
+}
+
+.scroll-area::-webkit-scrollbar-thumb {
+  background: #b7a6d4;
+}
+
+@keyframes pixel-float-up {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.8);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-34px) scale(1.1);
+  }
+}
+
+@keyframes pet-bounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes poop-wiggle {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
