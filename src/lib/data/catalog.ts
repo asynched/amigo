@@ -201,6 +201,70 @@ export const PALETTES: PaletteItem[] = [
       white: '#67e8f9',
       blush: '#f472b6'
     }
+  },
+  {
+    id: 'sakura',
+    name: 'Flor de Cerejeira',
+    price: 35,
+    unlockLevel: 2,
+    colors: {
+      outline: '#2b192e',
+      primary: '#fbcfe8',
+      secondary: '#fff1f2',
+      highlight: '#ffffff',
+      accent: '#ec4899',
+      eye: '#2b192e',
+      white: '#ffffff',
+      blush: '#f43f5e'
+    }
+  },
+  {
+    id: 'oceano',
+    name: 'Brisa do Mar',
+    price: 40,
+    unlockLevel: 2,
+    colors: {
+      outline: '#0f2936',
+      primary: '#2dd4bf',
+      secondary: '#ccfbf1',
+      highlight: '#f0fdfa',
+      accent: '#0284c7',
+      eye: '#0f2936',
+      white: '#ffffff',
+      blush: '#fb7185'
+    }
+  },
+  {
+    id: 'por-do-sol',
+    name: 'Pôr do Sol',
+    price: 55,
+    unlockLevel: 3,
+    colors: {
+      outline: '#2d142c',
+      primary: '#fb7185',
+      secondary: '#fde68a',
+      highlight: '#fff7ed',
+      accent: '#a855f7',
+      eye: '#2d142c',
+      white: '#ffffff',
+      blush: '#f43f5e'
+    }
+  },
+  {
+    id: 'dourado',
+    name: 'Ouro Real',
+    price: 95,
+    unlockLevel: 5,
+    colors: {
+      outline: '#291b09',
+      primary: '#fbbf24',
+      secondary: '#fef3c7',
+      highlight: '#ffffff',
+      accent: '#b45309',
+      eye: '#291b09',
+      white: '#ffffff',
+      blush: '#fb7185'
+    }
   }
 ];
 
@@ -254,6 +318,30 @@ export const WARDROBE_ITEMS: WardrobeCatalogItem[] = [
     unlockLevel: 5,
     grid: WARDROBE_GRIDS['hat-crown'].grid
   },
+  {
+    id: 'hat-chef',
+    name: 'Chapéu de Chef',
+    slot: 'hat',
+    price: 30,
+    unlockLevel: 2,
+    grid: WARDROBE_GRIDS['hat-chef'].grid
+  },
+  {
+    id: 'hat-flower',
+    name: 'Presilha Flor',
+    slot: 'hat',
+    price: 25,
+    unlockLevel: 1,
+    grid: WARDROBE_GRIDS['hat-flower'].grid
+  },
+  {
+    id: 'hat-halo',
+    name: 'Auréola Brilhante',
+    slot: 'hat',
+    price: 85,
+    unlockLevel: 5,
+    grid: WARDROBE_GRIDS['hat-halo'].grid
+  },
 
   // Rosto
   {
@@ -295,6 +383,30 @@ export const WARDROBE_ITEMS: WardrobeCatalogItem[] = [
     price: 70,
     unlockLevel: 4,
     grid: WARDROBE_GRIDS['face-monocle'].grid
+  },
+  {
+    id: 'face-star',
+    name: 'Óculos Estrela',
+    slot: 'face',
+    price: 50,
+    unlockLevel: 3,
+    grid: WARDROBE_GRIDS['face-star'].grid
+  },
+  {
+    id: 'face-blush',
+    name: 'Bochecha Extra',
+    slot: 'face',
+    price: 20,
+    unlockLevel: 1,
+    grid: WARDROBE_GRIDS['face-blush'].grid
+  },
+  {
+    id: 'face-mustache',
+    name: 'Bigode Retrô',
+    slot: 'face',
+    price: 40,
+    unlockLevel: 2,
+    grid: WARDROBE_GRIDS['face-mustache'].grid
   },
 
   // Roupas
@@ -346,6 +458,30 @@ export const WARDROBE_ITEMS: WardrobeCatalogItem[] = [
     unlockLevel: 5,
     grid: WARDROBE_GRIDS['body-cape'].grid
   },
+  {
+    id: 'body-hoodie',
+    name: 'Moletom Verde',
+    slot: 'body',
+    price: 45,
+    unlockLevel: 2,
+    grid: WARDROBE_GRIDS['body-hoodie'].grid
+  },
+  {
+    id: 'body-kimono',
+    name: 'Quimono Floral',
+    slot: 'body',
+    price: 60,
+    unlockLevel: 3,
+    grid: WARDROBE_GRIDS['body-kimono'].grid
+  },
+  {
+    id: 'body-armor',
+    name: 'Armadura Pixel',
+    slot: 'body',
+    price: 95,
+    unlockLevel: 6,
+    grid: WARDROBE_GRIDS['body-armor'].grid
+  },
 
   // Extras
   {
@@ -387,6 +523,30 @@ export const WARDROBE_ITEMS: WardrobeCatalogItem[] = [
     price: 90,
     unlockLevel: 5,
     grid: WARDROBE_GRIDS['extra-wings'].grid
+  },
+  {
+    id: 'extra-music',
+    name: 'Nota Musical',
+    slot: 'extra',
+    price: 30,
+    unlockLevel: 2,
+    grid: WARDROBE_GRIDS['extra-music'].grid
+  },
+  {
+    id: 'extra-petmini',
+    name: 'Mini Fantasminha',
+    slot: 'extra',
+    price: 60,
+    unlockLevel: 4,
+    grid: WARDROBE_GRIDS['extra-petmini'].grid
+  },
+  {
+    id: 'extra-sparkle',
+    name: 'Aura Brilhante',
+    slot: 'extra',
+    price: 80,
+    unlockLevel: 5,
+    grid: WARDROBE_GRIDS['extra-sparkle'].grid
   }
 ];
 
@@ -445,6 +605,39 @@ export const SCENES: SceneItem[] = [
     nightBg: '#0b081a',
     floorColor: '#64748b',
     accentColor: '#a855f7'
+  },
+  {
+    id: 'cafeteria-cozy',
+    name: 'Cafeteria Cozy',
+    description: 'Balcão de café quentinho, vitrine e vaporzinho.',
+    price: 55,
+    unlockLevel: 2,
+    dayBg: '#fde6c4',
+    nightBg: '#2b1c17',
+    floorColor: '#b45309',
+    accentColor: '#f59e0b'
+  },
+  {
+    id: 'floresta-magica',
+    name: 'Floresta Mágica',
+    description: 'Cogumelos brilhantes e vaga-lumes encantados.',
+    price: 75,
+    unlockLevel: 3,
+    dayBg: '#1d4d3e',
+    nightBg: '#0c231c',
+    floorColor: '#15803d',
+    accentColor: '#4ade80'
+  },
+  {
+    id: 'montanha-neve',
+    name: 'Montanha Nevada',
+    description: 'Picos gelados, pinheiros e floquinhos de neve.',
+    price: 95,
+    unlockLevel: 4,
+    dayBg: '#bae6fd',
+    nightBg: '#172554',
+    floorColor: '#f1f5f9',
+    accentColor: '#38bdf8'
   }
 ];
 
@@ -468,6 +661,15 @@ export const FOODS: FoodItem[] = [
     xpGain: 10
   },
   {
+    id: 'melancia',
+    name: 'Melancia Fresca',
+    icon: 'watermelon',
+    price: 8,
+    hungerGain: 28,
+    happinessGain: 18,
+    xpGain: 12
+  },
+  {
     id: 'bolinho',
     name: 'Bolinho Doce',
     icon: 'cake',
@@ -484,6 +686,24 @@ export const FOODS: FoodItem[] = [
     hungerGain: 38,
     happinessGain: 30,
     xpGain: 18
+  },
+  {
+    id: 'pizza',
+    name: 'Pizza Quentinha',
+    icon: 'pizza',
+    price: 18,
+    hungerGain: 58,
+    happinessGain: 26,
+    xpGain: 20
+  },
+  {
+    id: 'sushi',
+    name: 'Combinado Sushi',
+    icon: 'sushi',
+    price: 22,
+    hungerGain: 52,
+    happinessGain: 32,
+    xpGain: 24
   },
   {
     id: 'ramen',

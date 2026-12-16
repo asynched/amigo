@@ -96,6 +96,39 @@ export const WARDROBE_GRIDS: Record<string, WardrobeGridDef> = {
       5: '.....oooooooooooo.......'
     })
   },
+  'hat-chef': {
+    id: 'hat-chef',
+    slot: 'hat',
+    grid: buildGrid({
+      0: '......oooo..oooo........',
+      1: '....oowwwwoowwwwoo......',
+      2: '....owwwwwwwwwwwwo......',
+      3: '.....owwwwwwwwwwo.......',
+      4: '.....owsswwwwsswo.......',
+      5: '.....oooooooooooo.......'
+    })
+  },
+  'hat-flower': {
+    id: 'hat-flower',
+    slot: 'hat',
+    grid: buildGrid({
+      1: '..............oooo......',
+      2: '.............oppppo.....',
+      3: '......llll..oppyyppo....',
+      4: '.....ollllo..oppppo.....',
+      5: '......oooo....oooo......'
+    })
+  },
+  'hat-halo': {
+    id: 'hat-halo',
+    slot: 'hat',
+    grid: buildGrid({
+      0: '.......oooooooooo.......',
+      1: '......oyyyyyyyyyyo......',
+      2: '......oyyooooooooy......',
+      3: '.......oooooooooo.......'
+    })
+  },
 
   // ---- FACE ----
   'face-bandaid': {
@@ -147,6 +180,33 @@ export const WARDROBE_GRIDS: Record<string, WardrobeGridDef> = {
       10: '.............ooooog.....',
       11: '.................og.....',
       12: '..................o.....'
+    })
+  },
+  'face-star': {
+    id: 'face-star',
+    slot: 'face',
+    grid: buildGrid({
+      7:  '.....oooo....oooo.......',
+      8:  '....oyyyyo..oyyyyo......',
+      9:  '.....oyyo.oo.oyyo.......',
+      10: '....oy..yo..oy..yo......'
+    })
+  },
+  'face-blush': {
+    id: 'face-blush',
+    slot: 'face',
+    grid: buildGrid({
+      10: '.....ppp......ppp.......',
+      11: '....ppppp....ppppp......'
+    })
+  },
+  'face-mustache': {
+    id: 'face-mustache',
+    slot: 'face',
+    grid: buildGrid({
+      11: '........oooooooo........',
+      12: '......ookkkookkkoo......',
+      13: '.......ooo....ooo.......'
     })
   },
 
@@ -222,6 +282,43 @@ export const WARDROBE_GRIDS: Record<string, WardrobeGridDef> = {
       19: '......oooooooooooo......'
     })
   },
+  'body-hoodie': {
+    id: 'body-hoodie',
+    slot: 'body',
+    grid: buildGrid({
+      13: '......oooooooooooo......',
+      14: '.....ollllllllllllo.....',
+      15: '....ollwwllllllwwllo....',
+      16: '....ollllllllllllllo....',
+      17: '....olllllfffflllllo....',
+      18: '....ollllllllllllllo....',
+      19: '.....oooooooooooooo.....'
+    })
+  },
+  'body-kimono': {
+    id: 'body-kimono',
+    slot: 'body',
+    grid: buildGrid({
+      14: '......oooooooooooo......',
+      15: '.....ovvvvppppvvvvo.....',
+      16: '.....ovvvvvppvvvvvo.....',
+      17: '.....oyyyyyyyyyyyyo.....',
+      18: '.....ovvvvvvvvvvvvo.....',
+      19: '......oooooooooooo......'
+    })
+  },
+  'body-armor': {
+    id: 'body-armor',
+    slot: 'body',
+    grid: buildGrid({
+      14: '......oooooooooooo......',
+      15: '.....ossssggggsssso.....',
+      16: '.....osswsssssswsso.....',
+      17: '.....okkkkggggkkkko.....',
+      18: '.....osssssssssssso.....',
+      19: '......oooooooooooo......'
+    })
+  },
 
   // ---- EXTRA ----
   'extra-heart': {
@@ -284,6 +381,41 @@ export const WARDROBE_GRIDS: Record<string, WardrobeGridDef> = {
       18: '.................okkkko.',
       19: '.................okrpko.',
       20: '..................ooooo.'
+    })
+  },
+  'extra-music': {
+    id: 'extra-music',
+    slot: 'extra',
+    grid: buildGrid({
+      1: '..oooo..................',
+      2: '.ovvvvo.................',
+      3: '.ov..vo.................',
+      4: 'oov.oov.................',
+      5: 'ovv.ovv.................',
+      6: '.oo..oo.................'
+    })
+  },
+  'extra-petmini': {
+    id: 'extra-petmini',
+    slot: 'extra',
+    grid: buildGrid({
+      16: '..................oooo..',
+      17: '.................owwwwo.',
+      18: '.................owkkwo.',
+      19: '.................owppwo.',
+      20: '..................oooo..'
+    })
+  },
+  'extra-sparkle': {
+    id: 'extra-sparkle',
+    slot: 'extra',
+    grid: buildGrid({
+      1: '..yy................yy..',
+      2: '.yyyy..............yyyy.',
+      3: '..yy................yy..',
+      10: '.zz.....................',
+      11: 'zzzz................zz..',
+      12: '.zz................zzzz.'
     })
   }
 };

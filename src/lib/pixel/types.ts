@@ -2,9 +2,56 @@ export type SpeciesId = 'dog' | 'cat' | 'fox' | 'frog' | 'bee';
 
 export type WardrobeSlot = 'hat' | 'face' | 'body' | 'extra';
 
-export type PetExpression = 'idle1' | 'idle2' | 'happy' | 'sleep' | 'sad' | 'eat';
+export type PetExpression =
+  | 'idle1'
+  | 'idle2'
+  | 'happy'
+  | 'sleep'
+  | 'sad'
+  | 'eat'
+  | 'play'
+  | 'shy'
+  | 'excited';
+
+export type AnimationState =
+  | 'idle'
+  | 'walk'
+  | 'happy'
+  | 'eat'
+  | 'sleep'
+  | 'play'
+  | 'dance'
+  | 'bath'
+  | 'sad'
+  | 'shy'
+  | 'excited';
+
+export type MovementStyle = 'bouncy' | 'prowl' | 'dash' | 'hop' | 'hover';
+
+export type MinigameId =
+  | 'catch'
+  | 'rps'
+  | 'memory'
+  | 'runner'
+  | 'whack'
+  | 'simon'
+  | 'cups'
+  | 'snake';
 
 export type PixelGrid = readonly string[];
+
+export interface SpriteFrame {
+  grid: PixelGrid;
+  offset?: readonly [number, number];
+  slotOffsets?: Partial<Record<WardrobeSlot, readonly [number, number]>>;
+  shadowW?: number;
+}
+
+export interface AnimationClip {
+  fps: number;
+  loop: boolean;
+  frames: readonly SpriteFrame[];
+}
 
 export interface PaletteColors {
   outline: string;
@@ -31,6 +78,7 @@ export interface SpeciesDefinition {
   defaultPaletteId: string;
   anchors: SlotAnchors;
   frames: Record<PetExpression, PixelGrid>;
+  animations: Record<AnimationState, AnimationClip>;
 }
 
 export interface PixelRect {
