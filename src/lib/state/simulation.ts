@@ -1,6 +1,17 @@
-import type { SpeciesId, WardrobeSlot } from '../pixel/types';
+import type { MinigameId, SpeciesId, WardrobeSlot } from '../pixel/types';
 import { getPaletteById, getSceneById, getWardrobeItemById, PALETTES, SCENES, WARDROBE_ITEMS } from '../data/catalog';
 import { SPECIES } from '../pixel/species';
+
+export const MINIGAME_UNLOCK_LEVELS: Record<MinigameId, number> = {
+  catch: 1,
+  rps: 1,
+  memory: 1,
+  runner: 2,
+  whack: 2,
+  simon: 3,
+  cups: 3,
+  snake: 4
+};
 
 export type PetMood = 'sleeping' | 'sad' | 'hungry' | 'dirty' | 'tired' | 'happy' | 'ecstatic';
 
@@ -51,6 +62,7 @@ export interface SaveData {
   pet: PetState | null;
   unlocked: UnlockedState;
   settings: SettingsState;
+  highScores: Partial<Record<MinigameId, number>>;
 }
 
 export const SAVE_STORAGE_KEY = 'amigo_save_v1';
@@ -83,7 +95,8 @@ export function createDefaultSave(): SaveData {
     settings: {
       soundEnabled: true,
       hapticsEnabled: true
-    }
+    },
+    highScores: {}
   };
 }
 
@@ -212,6 +225,7 @@ const VALID_SPECIES = new Set<SpeciesId>(['dog', 'cat', 'fox', 'frog', 'bee']);
 const VALID_PALETTES = new Set(PALETTES.map((p) => p.id));
 const VALID_SCENES = new Set(SCENES.map((s) => s.id));
 const VALID_WARDROBE = new Set(WARDROBE_ITEMS.map((w) => w.id));
+const VALID_MINIGAMES = new Set<MinigameId>(['catch', 'rps', 'memory', 'runner', 'whack', 'simon', 'cups', 'snake']);
 
 function isRecord(val: unknown): val is Record<string, unknown> {
   return typeof val === 'object' && val !== null && !Array.isArray(val);
@@ -324,6 +338,15 @@ export function validateSaveData(raw: unknown): SaveData | null {
     };
   }
 
+  const highScores: Partial<Record<MinigameId, number>> = {};
+  if (isRecord(raw.highScores)) {
+    for (const [key, val] of Object.entries(raw.highScores)) {
+      if (VALID_MINIGAMES.has(key as MinigameId) && typeof val === 'number' && Number.isFinite(val) && val >= 0) {
+        highScores[key as MinigameId] = Math.floor(val);
+      }
+    }
+  }
+
   return {
     version: 1,
     pet,
@@ -332,6 +355,7 @@ export function validateSaveData(raw: unknown): SaveData | null {
       palettes,
       scenes
     },
-    settings
+    settings,
+    highScores
   };
 }

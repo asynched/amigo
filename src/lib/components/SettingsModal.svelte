@@ -7,6 +7,13 @@
   let confirmReset = $state(false);
   let fileInput = $state<HTMLInputElement | null>(null);
 
+  $effect(() => {
+    if (game.settingsOpen) {
+      renameDraft = game.pet?.name ?? '';
+      confirmReset = false;
+    }
+  });
+
   function saveName(e: Event) {
     e.preventDefault();
     game.renamePet(renameDraft);

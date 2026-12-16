@@ -12,10 +12,10 @@
   import { game, type TabId } from '$lib/state/game.svelte';
 
   const NAV_ITEMS: { id: TabId; label: string; icon: PixelIconId }[] = [
-    { id: 'home', label: 'Casa', icon: 'heart' },
-    { id: 'games', label: 'Jogar', icon: 'star' },
-    { id: 'closet', label: 'Closet', icon: 'crown' },
-    { id: 'shop', label: 'Loja', icon: 'coin' }
+    { id: 'home', label: 'Casa', icon: 'home' },
+    { id: 'games', label: 'Jogar', icon: 'gamepad' },
+    { id: 'closet', label: 'Closet', icon: 'shirt' },
+    { id: 'shop', label: 'Loja', icon: 'shop' }
   ];
 </script>
 
@@ -37,19 +37,21 @@
     {/if}
   </div>
 
-  <nav class="bottom-nav" aria-label="Navegação principal">
-    {#each NAV_ITEMS as nav (nav.id)}
-      <button
-        type="button"
-        class={`nav-btn ${game.activeTab === nav.id ? 'is-active' : ''}`}
-        onclick={() => game.setTab(nav.id)}
-        aria-current={game.activeTab === nav.id ? 'page' : undefined}
-      >
-        <PixelIcon name={nav.icon} size={20} />
-        <span>{nav.label}</span>
-      </button>
-    {/each}
-  </nav>
+  {#if game.activeMinigame === null}
+    <nav class="bottom-nav" aria-label="Navegação principal">
+      {#each NAV_ITEMS as nav (nav.id)}
+        <button
+          type="button"
+          class={`nav-btn ${game.activeTab === nav.id ? 'is-active' : ''}`}
+          onclick={() => game.setTab(nav.id)}
+          aria-current={game.activeTab === nav.id ? 'page' : undefined}
+        >
+          <PixelIcon name={nav.icon} size={20} />
+          <span>{nav.label}</span>
+        </button>
+      {/each}
+    </nav>
+  {/if}
 {/if}
 
 <SettingsModal />

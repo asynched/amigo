@@ -1,9 +1,11 @@
 <script lang="ts">
+  import { playSfx } from '../audio/sfx';
   import { PALETTES, SCENES, WARDROBE_ITEMS } from '../data/catalog';
   import { gridToRects, ITEM_COLOR_MAP } from '../pixel/renderer';
   import type { WardrobeSlot } from '../pixel/types';
   import { game } from '../state/game.svelte';
   import PetSprite from './PetSprite.svelte';
+  import PixelIcon from './PixelIcon.svelte';
   import SceneBackdrop from './SceneBackdrop.svelte';
 
   type ClosetTab = WardrobeSlot | 'palette' | 'scene';
@@ -19,19 +21,54 @@
     { id: 'scene', label: 'Cenário' }
   ];
 
+  function tabProgress(tab: ClosetTab): string {
+    if (tab === 'palette') {
+      return `${game.unlocked.palettes.length}/${PALETTES.length}`;
+    }
+    if (tab === 'scene') {
+      return `${game.unlocked.scenes.length}/${SCENES.length}`;
+    }
+    const allInSlot = WARDROBE_ITEMS.filter((w) => w.slot === tab);
+    const ownedInSlot = allInSlot.filter((w) => game.unlocked.wardrobe.includes(w.id));
+    return `${ownedInSlot.length}/${allInSlot.length}`;
+  }
+
+  let hasAnyWardrobeEquipped = $derived(
+    Boolean(
+      game.pet &&
+        (game.pet.equipped.hat ||
+          game.pet.equipped.face ||
+          game.pet.equipped.body ||
+          game.pet.equipped.extra)
+    )
+  );
+
+  function clearOutfit() {
+    if (!game.pet) return;
+    game.equipItem('hat', null);
+    game.equipItem('face', null);
+    game.equipItem('body', null);
+    game.equipItem('extra', null);
+    game.pushToast('Visual limpo!', 'info');
+  }
+
   let ownedWardrobe = $derived(
     WARDROBE_ITEMS.filter(
       (item) =>
         item.slot === activeCategory && game.unlocked.wardrobe.includes(item.id)
-    )
+    ).sort((a, b) => a.unlockLevel - b.unlockLevel || a.price - b.price)
   );
 
   let ownedPalettes = $derived(
-    PALETTES.filter((pal) => game.unlocked.palettes.includes(pal.id))
+    PALETTES.filter((pal) => game.unlocked.palettes.includes(pal.id)).sort(
+      (a, b) => a.unlockLevel - b.unlockLevel || a.price - b.price
+    )
   );
 
   let ownedScenes = $derived(
-    SCENES.filter((sc) => game.unlocked.scenes.includes(sc.id))
+    SCENES.filter((sc) => game.unlocked.scenes.includes(sc.id)).sort(
+      (a, b) => a.unlockLevel - b.unlockLevel || a.price - b.price
+    )
   );
 </script>
 
@@ -40,12 +77,21 @@
     <div class="preview-card pixel-box">
       <div class="preview-stage">
         <SceneBackdrop sceneId={game.pet.sceneId} isSleeping={false} />
+        <div class="preview-top">
+          <span class="preview-label">Visual Atual</span>
+          {#if hasAnyWardrobeEquipped}
+            <button type="button" class="clear-look-btn" onclick={clearOutfit}>
+              Limpar look
+            </button>
+          {/if}
+        </div>
         <div class="preview-pet">
           <PetSprite
             species={game.pet.species}
             paletteId={game.pet.paletteId}
             equipped={game.pet.equipped}
-            size={106}
+            animation="idle"
+            size={104}
           />
         </div>
       </div>
@@ -58,9 +104,13 @@
           role="tab"
           aria-selected={activeCategory === tab.id}
           class={`cat-tab pixel-btn ${activeCategory === tab.id ? 'is-active' : ''}`}
-          onclick={() => (activeCategory = tab.id)}
+          onclick={() => {
+            activeCategory = tab.id;
+            playSfx('tab', game.settings.soundEnabled);
+          }}
         >
-          {tab.label}
+          <span>{tab.label}</span>
+          <span class="tab-count num-font">{tabProgress(tab.id)}</span>
         </button>
       {/each}
     </div>
@@ -107,7 +157,9 @@
             class={`item-card pixel-btn ${game.pet.equipped[activeCategory] === null ? 'is-equipped' : ''}`}
             onclick={() => game.equipItem(activeCategory as WardrobeSlot, null)}
           >
-            <div class="none-icon">∅</div>
+            <div class="none-icon">
+              <PixelIcon name="none" size={28} />
+            </div>
             <span class="item-title">Sem nada</span>
             <span class="item-tag num-font">
               {game.pet.equipped[activeCategory] === null ? 'EM USO' : 'TIRAR'}
@@ -144,6 +196,14 @@
               Ir para a Loja
             </button>
           </div>
+        {:else}
+          <button
+            type="button"
+            class="pixel-btn shop-link-btn"
+            onclick={() => game.setTab('shop')}
+          >
+            Ver mais novidades na Loja ▶
+          </button>
         {/if}
       {/if}
     </div>
@@ -156,7 +216,7 @@
     min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
     padding: 10px 12px;
   }
 
@@ -168,7 +228,7 @@
 
   .preview-stage {
     position: relative;
-    height: 136px;
+    height: 130px;
     border: 2px solid #160e24;
     overflow: hidden;
     display: flex;
@@ -176,10 +236,40 @@
     justify-content: center;
   }
 
+  .preview-top {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    right: 6px;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+
+  .preview-label {
+    padding: 2px 7px;
+    background: rgba(255, 255, 255, 0.92);
+    border: 2px solid var(--border);
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+
+  .clear-look-btn {
+    pointer-events: auto;
+    padding: 2px 7px;
+    background: #fecaca;
+    border: 2px solid var(--border);
+    font-size: 0.7rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
   .preview-pet {
     position: relative;
     z-index: 3;
-    margin-bottom: 8px;
+    margin-bottom: 6px;
   }
 
   .cat-tabs {
@@ -190,12 +280,18 @@
   }
 
   .cat-tab {
-    padding: 6px 4px;
-    font-size: 0.82rem;
+    padding: 5px 4px;
+    font-size: 0.78rem;
+    gap: 4px;
   }
 
   .cat-tab.is-active {
     background: var(--accent-gold);
+  }
+
+  .tab-count {
+    font-size: 0.62rem;
+    opacity: 0.75;
   }
 
   .items-container {
@@ -220,12 +316,12 @@
   }
 
   .item-title {
-    font-size: 0.86rem;
+    font-size: 0.85rem;
     text-align: center;
   }
 
   .item-tag {
-    font-size: 0.65rem;
+    font-size: 0.64rem;
     padding: 2px 6px;
     background: #231934;
     color: #ffffff;
@@ -249,9 +345,10 @@
   }
 
   .none-icon {
-    font-size: 1.5rem;
-    line-height: 42px;
-    color: var(--ink-muted);
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
 
   .empty-hint {
@@ -267,5 +364,13 @@
   .empty-hint p {
     margin: 0;
     font-size: 0.9rem;
+  }
+
+  .shop-link-btn {
+    width: 100%;
+    margin-top: 6px;
+    padding: 8px;
+    font-size: 0.8rem;
+    background: #fef9c3;
   }
 </style>

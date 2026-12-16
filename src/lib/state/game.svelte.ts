@@ -4,8 +4,10 @@ import {
   getSceneById,
   getWardrobeItemById
 } from '../data/catalog';
-import { playSfx, triggerHaptic } from '../audio/sfx';
-import type { PetExpression, SpeciesId, WardrobeSlot } from '../pixel/types';
+import { SPECIES_PERSONALITY, type ConversationDef } from '../data/personalities';
+import { playPetVoice, playSfx, triggerHaptic } from '../audio/sfx';
+import type { PixelIconId } from '../pixel/icons';
+import type { MinigameId, PetExpression, SpeciesId, WardrobeSlot } from '../pixel/types';
 import { SPECIES } from '../pixel/species';
 import {
   applyTimeElapsed,
@@ -24,7 +26,27 @@ import {
 
 export type TabId = 'home' | 'games' | 'closet' | 'shop';
 
-export type ParticleType = 'heart' | 'sparkle' | 'bubble' | 'food' | 'zzz' | 'coin';
+export type ParticleType =
+  | 'heart'
+  | 'sparkle'
+  | 'bubble'
+  | 'food'
+  | 'zzz'
+  | 'coin'
+  | 'note'
+  | 'drop'
+  | 'ball';
+
+export type ActionAnimType =
+  | 'none'
+  | 'eat'
+  | 'pet'
+  | 'bath'
+  | 'play'
+  | 'dance'
+  | 'explore-out'
+  | 'explore-in'
+  | 'camera';
 
 export interface FloatingParticle {
   id: number;
@@ -44,14 +66,6 @@ export interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
-const SPECIES_GREETINGS: Record<SpeciesId, string[]> = {
-  dog: ['Au au! Que bom te ver!', 'Balançando o rabinho pra você!', 'Hora de brincar?'],
-  cat: ['Miau~ Tava te esperando.', 'Ronron... carinho por favor.', 'Posso tirar uma soneca?'],
-  fox: ['Yip! Vamos aprontar algo?', 'Olha meu rabão fofinho!', 'Aventureiro pronto!'],
-  frog: ['Ribbit! Tudo zen por aqui.', 'Que dia bom pra pular!', 'Croac! Sinto cheiro de petisco.'],
-  bee: ['Bzz! Cheio de energia doce!', 'Zumbindo de felicidade!', 'Vamos colher alegria!']
-};
-
 function loadInitialSave(): SaveData {
   if (typeof window === 'undefined') return createDefaultSave();
   try {
@@ -67,7 +81,16 @@ function loadInitialSave(): SaveData {
 class GameStore {
   save = $state<SaveData>(loadInitialSave());
   activeTab = $state<TabId>('home');
+  activeMinigame = $state<MinigameId | null>(null);
   transientExpression = $state<PetExpression | null>(null);
+  activeActionAnim = $state<ActionAnimType>('none');
+  activeFoodIcon = $state<PixelIconId | null>(null);
+  activeConversation = $state<ConversationDef | null>(null);
+  exploreCooldownUntil = $state(0);
+  danceCooldownUntil = $state(0);
+  playCooldownUntil = $state(0);
+  chatCooldownUntil = $state(0);
+  cameraFlash = $state(false);
   particles = $state<FloatingParticle[]>([]);
   toasts = $state<ToastMessage[]>([]);
   speechBubble = $state<string | null>(null);
@@ -76,6 +99,9 @@ class GameStore {
 
   private transientTimer: ReturnType<typeof setTimeout> | null = null;
   private speechTimer: ReturnType<typeof setTimeout> | null = null;
+  private actionTimer: ReturnType<typeof setTimeout> | null = null;
+  private stepTimers: ReturnType<typeof setTimeout>[] = [];
+  private flashTimer: ReturnType<typeof setTimeout> | null = null;
   private lastPetRewardAt = 0;
   private nextId = 1;
 
@@ -123,6 +149,33 @@ class GameStore {
     this.transientTimer = setTimeout(() => {
       this.transientExpression = null;
     }, duration);
+  }
+
+  private clearActionSequence(): void {
+    if (this.actionTimer) {
+      clearTimeout(this.actionTimer);
+      this.actionTimer = null;
+    }
+    for (const t of this.stepTimers) {
+      clearTimeout(t);
+    }
+    this.stepTimers = [];
+    this.activeFoodIcon = null;
+  }
+
+  private triggerActionAnim(anim: ActionAnimType, durationMs: number): void {
+    this.clearActionSequence();
+    this.activeActionAnim = anim;
+    this.actionTimer = setTimeout(() => {
+      this.activeActionAnim = 'none';
+      this.activeFoodIcon = null;
+      this.actionTimer = null;
+    }, durationMs);
+  }
+
+  private scheduleStep(fn: () => void, delayMs: number): void {
+    const id = setTimeout(fn, delayMs);
+    this.stepTimers.push(id);
   }
 
   spawnParticles(type: ParticleType, count = 4): void {
@@ -178,6 +231,7 @@ class GameStore {
     };
     this.activeTab = 'home';
     playSfx('win', this.save.settings.soundEnabled);
+    playPetVoice(species, 'greet', this.save.settings.soundEnabled);
     triggerHaptic([25, 30, 25], this.save.settings.hapticsEnabled);
     this.persist();
     this.showSpeech(`Oi! Eu sou ${pet.name}!`, 3000);
@@ -194,9 +248,14 @@ class GameStore {
     const food = getFoodById(foodId);
     if (this.save.pet.coins < food.price) {
       this.pushToast('Moedas insuficientes! Ração básica é grátis.', 'warn');
-      playSfx('lose', this.save.settings.soundEnabled);
+      playSfx('locked', this.save.settings.soundEnabled);
       return false;
     }
+
+    const personality = SPECIES_PERSONALITY[this.save.pet.species];
+    const isFavorite = personality.favoriteFoodId === food.id;
+    const bonusHappiness = isFavorite ? 12 : 0;
+    const bonusXp = isFavorite ? 10 : 0;
 
     this.save.pet = {
       ...this.save.pet,
@@ -204,16 +263,35 @@ class GameStore {
       stats: {
         ...this.save.pet.stats,
         hunger: clampStat(this.save.pet.stats.hunger + food.hungerGain),
-        happiness: clampStat(this.save.pet.stats.happiness + food.happinessGain)
+        happiness: clampStat(this.save.pet.stats.happiness + food.happinessGain + bonusHappiness)
       }
     };
 
-    playSfx('eat', this.save.settings.soundEnabled);
-    triggerHaptic(18, this.save.settings.hapticsEnabled);
-    this.triggerExpression('eat', 1400);
-    this.spawnParticles('food', 4);
-    this.showSpeech(`Hmm! ${food.name}!`);
-    this.applyXp(food.xpGain);
+    playSfx(isFavorite ? 'favorite' : 'eat', this.save.settings.soundEnabled);
+    if (isFavorite) {
+      this.scheduleStep(() => {
+        if (this.save.pet) playPetVoice(this.save.pet.species, 'happy', this.save.settings.soundEnabled);
+      }, 900);
+    }
+    triggerHaptic(isFavorite ? [18, 25, 22] : 18, this.save.settings.hapticsEnabled);
+
+    this.triggerActionAnim('eat', isFavorite ? 1850 : 1550);
+    this.activeFoodIcon = food.icon;
+    this.triggerExpression('eat', 1200);
+    this.scheduleStep(() => {
+      this.triggerExpression(isFavorite ? 'excited' : 'happy', 900);
+    }, 1150);
+
+    if (isFavorite) {
+      this.spawnParticles('heart', 4);
+      this.spawnParticles('sparkle', 3);
+      this.showSpeech(`Minha favorita!! ${food.name}!`, 3000);
+    } else {
+      this.spawnParticles('food', 4);
+      this.showSpeech(`Hmm! ${food.name}!`);
+    }
+
+    this.applyXp(food.xpGain + bonusXp);
     this.persist();
     return true;
   }
@@ -231,12 +309,22 @@ class GameStore {
     const canReward = now - this.lastPetRewardAt >= 4000;
 
     playSfx('pet', this.save.settings.soundEnabled);
+    playPetVoice(
+      this.save.pet.species,
+      this.mood === 'sad' ? 'sad' : 'happy',
+      this.save.settings.soundEnabled
+    );
     triggerHaptic(15, this.save.settings.hapticsEnabled);
-    this.triggerExpression('happy', 1300);
+    this.triggerActionAnim('pet', 1000);
+    this.triggerExpression(Math.random() < 0.38 ? 'shy' : 'happy', 1300);
     this.spawnParticles('heart', 5);
 
-    const lines = SPECIES_GREETINGS[this.save.pet.species];
-    this.showSpeech(lines[Math.floor(Math.random() * lines.length)]);
+    const personality = SPECIES_PERSONALITY[this.save.pet.species];
+    const pool =
+      this.mood !== 'happy' && Math.random() < 0.45
+        ? personality.moodLines[this.mood]
+        : personality.greetings;
+    this.showSpeech(pool[Math.floor(Math.random() * pool.length)]);
 
     if (canReward) {
       this.lastPetRewardAt = now;
@@ -277,8 +365,10 @@ class GameStore {
 
     playSfx('bath', this.save.settings.soundEnabled);
     triggerHaptic([15, 20, 15], this.save.settings.hapticsEnabled);
+    this.triggerActionAnim('bath', 1500);
     this.triggerExpression('happy', 1500);
-    this.spawnParticles('bubble', 6);
+    this.spawnParticles('bubble', 5);
+    this.spawnParticles('drop', 3);
     this.showSpeech(neededCleaning ? 'Limpinho e cheiroso!' : 'Bolhas de sabão!');
 
     if (neededCleaning) {
@@ -319,11 +409,227 @@ class GameStore {
       isSleeping: nextSleep
     };
     this.transientExpression = null;
+    this.clearActionSequence();
+    this.activeActionAnim = 'none';
+    this.activeConversation = null;
     playSfx(nextSleep ? 'sleep' : 'wake', this.save.settings.soundEnabled);
     triggerHaptic(20, this.save.settings.hapticsEnabled);
     this.spawnParticles(nextSleep ? 'zzz' : 'sparkle', 3);
     this.showSpeech(nextSleep ? 'Boa noite... Zzz' : 'Bom dia! Energia renovada!');
     this.persist();
+  }
+
+  playTrick(): void {
+    if (!this.save.pet) return;
+    if (this.save.pet.isSleeping) {
+      this.showSpeech('Zzz... só brinco acordado!');
+      playSfx('click', this.save.settings.soundEnabled);
+      return;
+    }
+    if (this.save.pet.stats.energy < 6) {
+      this.pushToast('Energia muito baixa para brincar!', 'warn');
+      playSfx('locked', this.save.settings.soundEnabled);
+      return;
+    }
+
+    const personality = SPECIES_PERSONALITY[this.save.pet.species];
+    playSfx('play', this.save.settings.soundEnabled);
+    playPetVoice(this.save.pet.species, 'play', this.save.settings.soundEnabled);
+    triggerHaptic([16, 20], this.save.settings.hapticsEnabled);
+    this.triggerActionAnim('play', 1600);
+    this.triggerExpression('play', 1600);
+    this.spawnParticles('ball', 2);
+    this.spawnParticles('sparkle', 3);
+    this.showSpeech(personality.trickSpeech);
+
+    const now = Date.now();
+    if (now >= this.playCooldownUntil) {
+      this.playCooldownUntil = now + 8000;
+      this.save.pet = {
+        ...this.save.pet,
+        stats: {
+          ...this.save.pet.stats,
+          happiness: clampStat(this.save.pet.stats.happiness + 12),
+          energy: clampStat(this.save.pet.stats.energy - 4)
+        }
+      };
+      this.applyXp(8);
+      this.persist();
+    }
+  }
+
+  dance(): void {
+    if (!this.save.pet) return;
+    if (this.save.pet.isSleeping) {
+      this.showSpeech('Zzz... dançando só nos sonhos...');
+      playSfx('click', this.save.settings.soundEnabled);
+      return;
+    }
+    if (this.save.pet.stats.energy < 6) {
+      this.pushToast('Energia muito baixa para dançar!', 'warn');
+      playSfx('locked', this.save.settings.soundEnabled);
+      return;
+    }
+
+    playSfx('dance', this.save.settings.soundEnabled);
+    triggerHaptic([12, 20, 12, 20], this.save.settings.hapticsEnabled);
+    this.triggerActionAnim('dance', 2400);
+    this.triggerExpression('excited', 600);
+    this.scheduleStep(() => this.triggerExpression('happy', 600), 1750);
+
+    this.spawnParticles('note', 4);
+    this.scheduleStep(() => this.spawnParticles('note', 4), 850);
+    this.showSpeech('Hora do passinho 8-bit!', 2600);
+
+    const now = Date.now();
+    if (now >= this.danceCooldownUntil) {
+      this.danceCooldownUntil = now + 12000;
+      this.save.pet = {
+        ...this.save.pet,
+        stats: {
+          ...this.save.pet.stats,
+          happiness: clampStat(this.save.pet.stats.happiness + 14),
+          energy: clampStat(this.save.pet.stats.energy - 4)
+        }
+      };
+      this.applyXp(9);
+      this.persist();
+    }
+  }
+
+  openConversation(): void {
+    if (!this.save.pet) return;
+    if (this.save.pet.isSleeping) {
+      this.showSpeech('Zzz... conversamos depois da soneca!');
+      playSfx('click', this.save.settings.soundEnabled);
+      return;
+    }
+    const list = SPECIES_PERSONALITY[this.save.pet.species].conversations;
+    const picked = list[Math.floor(Math.random() * list.length)];
+    this.activeConversation = picked;
+    playSfx('chat', this.save.settings.soundEnabled);
+  }
+
+  closeConversation(): void {
+    this.activeConversation = null;
+  }
+
+  answerConversation(optionIndex: number): void {
+    if (!this.save.pet || !this.activeConversation) return;
+    const opt = this.activeConversation.options[optionIndex];
+    if (!opt) return;
+
+    this.activeConversation = null;
+    playSfx('chat', this.save.settings.soundEnabled);
+    playPetVoice(
+      this.save.pet.species,
+      opt.expr === 'shy' ? 'greet' : 'happy',
+      this.save.settings.soundEnabled
+    );
+    triggerHaptic(15, this.save.settings.hapticsEnabled);
+    this.triggerExpression(opt.expr, 1700);
+    this.spawnParticles(opt.expr === 'shy' ? 'heart' : 'sparkle', 4);
+    this.showSpeech(opt.reply, 2800);
+
+    const now = Date.now();
+    if (now >= this.chatCooldownUntil) {
+      this.chatCooldownUntil = now + 10000;
+      this.save.pet = {
+        ...this.save.pet,
+        stats: {
+          ...this.save.pet.stats,
+          happiness: clampStat(this.save.pet.stats.happiness + opt.happiness)
+        }
+      };
+      this.applyXp(opt.xp);
+      this.persist();
+    }
+  }
+
+  exploreAdventure(): void {
+    if (!this.save.pet) return;
+    if (this.save.pet.isSleeping) {
+      this.showSpeech('Zzz... acorde-me para explorar!');
+      playSfx('click', this.save.settings.soundEnabled);
+      return;
+    }
+    if (this.save.pet.stats.energy < 8) {
+      this.pushToast('Energia baixa! Descanse antes de explorar.', 'warn');
+      playSfx('locked', this.save.settings.soundEnabled);
+      return;
+    }
+
+    const now = Date.now();
+    if (now < this.exploreCooldownUntil) {
+      const secs = Math.ceil((this.exploreCooldownUntil - now) / 1000);
+      this.pushToast(`Aguarde ${secs}s para explorar de novo!`, 'info');
+      playSfx('locked', this.save.settings.soundEnabled);
+      return;
+    }
+
+    this.exploreCooldownUntil = now + 45000;
+    this.activeConversation = null;
+    playSfx('explore', this.save.settings.soundEnabled);
+    triggerHaptic([15, 20], this.save.settings.hapticsEnabled);
+    this.triggerActionAnim('explore-out', 3200);
+    this.triggerExpression('play', 1400);
+    this.spawnParticles('sparkle', 4);
+    this.showSpeech('Partiu explorar!', 1500);
+
+    this.scheduleStep(() => {
+      if (!this.save.pet) return;
+      this.activeActionAnim = 'explore-in';
+      const outcomes = SPECIES_PERSONALITY[this.save.pet.species].adventures;
+      const outcome = outcomes[Math.floor(Math.random() * outcomes.length)];
+
+      this.save.pet = {
+        ...this.save.pet,
+        coins: this.save.pet.coins + outcome.coins,
+        stats: {
+          ...this.save.pet.stats,
+          energy: clampStat(this.save.pet.stats.energy - 6),
+          happiness: clampStat(this.save.pet.stats.happiness + (outcome.happinessBonus ?? 4)),
+          hunger: clampStat(this.save.pet.stats.hunger + (outcome.hungerBonus ?? 0))
+        }
+      };
+
+      playSfx('coin', this.save.settings.soundEnabled);
+      triggerHaptic([20, 25], this.save.settings.hapticsEnabled);
+      this.triggerExpression('excited', 1600);
+      this.spawnParticles('coin', 4);
+      this.spawnParticles('sparkle', 3);
+      this.showSpeech(outcome.text, 3400);
+      this.pushToast(`+${outcome.coins} moedas da expedição!`, 'success');
+      this.applyXp(outcome.xp);
+      this.persist();
+    }, 1500);
+  }
+
+  triggerPhotoFlash(): void {
+    playSfx('camera', this.save.settings.soundEnabled);
+    triggerHaptic(18, this.save.settings.hapticsEnabled);
+    this.cameraFlash = true;
+    if (this.flashTimer) clearTimeout(this.flashTimer);
+    this.flashTimer = setTimeout(() => {
+      this.cameraFlash = false;
+    }, 260);
+    this.triggerExpression(Math.random() < 0.5 ? 'shy' : 'happy', 1400);
+    this.spawnParticles('sparkle', 4);
+    this.pushToast('Xis! Cartão Polaroid salvo!', 'success');
+  }
+
+  recordMinigameScore(gameId: MinigameId, score: number): boolean {
+    const cleanScore = Math.max(0, Math.floor(score));
+    const prev = this.save.highScores[gameId] ?? 0;
+    if (cleanScore > prev) {
+      this.save.highScores = {
+        ...this.save.highScores,
+        [gameId]: cleanScore
+      };
+      this.persist();
+      return true;
+    }
+    return false;
   }
 
   buyItem(kind: 'wardrobe' | 'palette' | 'scene', id: string): boolean {
@@ -362,13 +668,13 @@ class GameStore {
 
     if (this.save.pet.level < unlockLevel) {
       this.pushToast(`Desbloqueia no nível ${unlockLevel}!`, 'warn');
-      playSfx('lose', this.save.settings.soundEnabled);
+      playSfx('locked', this.save.settings.soundEnabled);
       return false;
     }
 
     if (this.save.pet.coins < price) {
       this.pushToast(`Faltam ${price - this.save.pet.coins} moedas!`, 'warn');
-      playSfx('lose', this.save.settings.soundEnabled);
+      playSfx('locked', this.save.settings.soundEnabled);
       return false;
     }
 
@@ -417,7 +723,7 @@ class GameStore {
         [slot]: id
       }
     };
-    playSfx('click', this.save.settings.soundEnabled);
+    playSfx('equip', this.save.settings.soundEnabled);
     triggerHaptic(12, this.save.settings.hapticsEnabled);
     this.persist();
   }
@@ -425,7 +731,7 @@ class GameStore {
   equipPalette(id: string): void {
     if (!this.save.pet || !this.save.unlocked.palettes.includes(id)) return;
     this.save.pet = { ...this.save.pet, paletteId: id };
-    playSfx('click', this.save.settings.soundEnabled);
+    playSfx('equip', this.save.settings.soundEnabled);
     triggerHaptic(12, this.save.settings.hapticsEnabled);
     this.persist();
   }
@@ -433,7 +739,7 @@ class GameStore {
   equipScene(id: string): void {
     if (!this.save.pet || !this.save.unlocked.scenes.includes(id)) return;
     this.save.pet = { ...this.save.pet, sceneId: id };
-    playSfx('click', this.save.settings.soundEnabled);
+    playSfx('equip', this.save.settings.soundEnabled);
     triggerHaptic(12, this.save.settings.hapticsEnabled);
     this.persist();
   }
@@ -443,6 +749,8 @@ class GameStore {
     xp: number;
     happiness: number;
     energyCost: number;
+    gameId?: MinigameId;
+    score?: number;
   }): void {
     if (!this.save.pet) return;
     this.save.pet = {
@@ -458,6 +766,12 @@ class GameStore {
     if (reward.coins > 0) {
       playSfx('win', this.save.settings.soundEnabled);
       this.spawnParticles('coin', 4);
+    }
+    if (reward.gameId !== undefined && reward.score !== undefined) {
+      const isRecord = this.recordMinigameScore(reward.gameId, reward.score);
+      if (isRecord && reward.score > 0) {
+        this.pushToast(`Novo recorde: ${Math.floor(reward.score)} pts!`, 'level');
+      }
     }
     this.applyXp(reward.xp);
     this.persist();
@@ -525,6 +839,14 @@ class GameStore {
   }
 
   resetSave(): void {
+    this.clearActionSequence();
+    this.activeActionAnim = 'none';
+    this.activeConversation = null;
+    this.activeMinigame = null;
+    this.exploreCooldownUntil = 0;
+    this.danceCooldownUntil = 0;
+    this.playCooldownUntil = 0;
+    this.chatCooldownUntil = 0;
     this.save = createDefaultSave();
     this.activeTab = 'home';
     this.settingsOpen = false;
@@ -535,7 +857,10 @@ class GameStore {
 
   setTab(tab: TabId): void {
     this.activeTab = tab;
-    playSfx('click', this.save.settings.soundEnabled);
+    if (tab !== 'games') {
+      this.activeMinigame = null;
+    }
+    playSfx('tab', this.save.settings.soundEnabled);
     triggerHaptic(8, this.save.settings.hapticsEnabled);
   }
 
