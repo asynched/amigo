@@ -6,6 +6,7 @@ import {
   createNewPet,
   grantXp,
   MAX_POOP,
+  MINIGAME_UNLOCK_LEVELS,
   validateSaveData,
   xpForNextLevel
 } from './simulation';
@@ -86,5 +87,44 @@ describe('cozy simulation rules', () => {
     expect(validateSaveData(null)).toBeNull();
     expect(validateSaveData({ version: 99 })).toBeNull();
     expect(validateSaveData({ version: 1, pet: { species: 'dragon' } })).toBeNull();
+  });
+
+  it('keeps backwards compatibility with v1 saves without highScores and sanitizes highScores', () => {
+    const legacySave = {
+      version: 1,
+      pet: createNewPet('cat', 'Mochi', 1000),
+      unlocked: { wardrobe: [], palettes: ['creme'], scenes: ['quarto-cozy'] },
+      settings: { soundEnabled: true, hapticsEnabled: true }
+    };
+
+    const migrated = validateSaveData(legacySave);
+    expect(migrated).not.toBeNull();
+    expect(migrated?.highScores).toEqual({});
+
+    const withScores = validateSaveData({
+      ...legacySave,
+      highScores: {
+        catch: 42.9,
+        snake: 80,
+        invalidGame: 999,
+        rps: -10,
+        cups: 'bad'
+      }
+    });
+    expect(withScores?.highScores).toEqual({
+      catch: 42,
+      snake: 80
+    });
+
+    expect(Object.keys(MINIGAME_UNLOCK_LEVELS)).toEqual([
+      'catch',
+      'rps',
+      'memory',
+      'runner',
+      'whack',
+      'simon',
+      'cups',
+      'snake'
+    ]);
   });
 });
