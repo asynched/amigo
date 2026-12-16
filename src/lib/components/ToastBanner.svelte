@@ -15,7 +15,7 @@
 <style>
   .toast-stack {
     position: absolute;
-    top: 58px;
+    top: calc(60px + var(--safe-top));
     left: 12px;
     right: 12px;
     z-index: 40;

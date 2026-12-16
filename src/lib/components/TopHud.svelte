@@ -129,7 +129,9 @@
   }
 
   .icon-btn {
-    padding: 5px;
+    min-width: 38px;
+    min-height: 38px;
+    padding: 6px;
     background: #fff7e6;
     border-width: 2px;
     box-shadow: 0 2px 0 #0e0917;

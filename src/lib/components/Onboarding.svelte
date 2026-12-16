@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { getFoodById } from '../data/catalog';
+  import { SPECIES_PERSONALITY } from '../data/personalities';
   import { SPECIES_LIST } from '../pixel/species';
   import type { SpeciesId } from '../pixel/types';
   import { game } from '../state/game.svelte';
@@ -18,6 +20,8 @@
   let petName = $state('Pipoca');
 
   let currentDef = $derived(SPECIES_LIST.find((s) => s.id === selectedSpecies) ?? SPECIES_LIST[0]);
+  let currentPersonality = $derived(SPECIES_PERSONALITY[selectedSpecies]);
+  let currentFavFood = $derived(getFoodById(currentPersonality.favoriteFoodId));
 
   function selectSpecies(id: SpeciesId) {
     selectedSpecies = id;
@@ -61,6 +65,10 @@
     <div class="ob-info">
       <h2>{currentDef.name}</h2>
       <p>{currentDef.tagline}</p>
+      <div class="ob-traits">
+        <span class="trait-chip">{currentPersonality.traitName}</span>
+        <span class="fav-chip">★ Ama {currentFavFood.name}</span>
+      </div>
     </div>
   </div>
 
@@ -96,8 +104,8 @@
         placeholder="Digite um nome..."
         class="name-input pixel-box"
       />
-      <button type="button" class="pixel-btn pixel-btn-sky" onclick={rollName} title="Sortear nome">
-        Dado
+      <button type="button" class="pixel-btn pixel-btn-sky" onclick={rollName} title="Sortear nome" aria-label="Sortear nome">
+        <PixelIcon name="dice" size={20} />
       </button>
     </div>
 
@@ -173,18 +181,49 @@
     line-height: 1.25;
   }
 
+  .ob-traits {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 6px;
+  }
+
+  .trait-chip,
+  .fav-chip {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 2px 6px;
+    border: 2px solid var(--border);
+  }
+
+  .trait-chip {
+    background: #e9d5ff;
+  }
+
+  .fav-chip {
+    background: #fef9c3;
+  }
+
   .species-grid {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 6px;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 5px;
   }
 
   .species-card {
     flex-direction: column;
     padding: 6px 2px;
-    gap: 4px;
-    font-size: 0.72rem;
+    gap: 3px;
+    font-size: 0.68rem;
     background: #ffffff;
+    overflow: hidden;
+  }
+
+  .species-card span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
   }
 
   .species-card.is-selected {
